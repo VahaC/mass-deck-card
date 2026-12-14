@@ -582,6 +582,7 @@ export class MassDeckCard extends LitElement {
         <b class="ell">${st.attributes.media_title ?? this._t('nothing_playing')}</b>
         <span class="ell">${[st.attributes.media_artist, playerName(st)].filter(Boolean).join(' · ')}</span>
       </div>
+      <button class="ib" aria-label=${this._t('prev')} @click=${() => this._mp('media_previous_track')}>${icon('prev')}</button>
       <button class="ib" aria-label=${this._t(playing ? 'pause' : 'play')} @click=${() => this._mp('media_play_pause')}>
         ${icon(playing ? 'pause' : 'play', 24)}
       </button>

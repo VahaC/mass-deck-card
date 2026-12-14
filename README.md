@@ -80,7 +80,7 @@ hidden_players:
 | `layout`           | `classic` | `classic`, `compact` or `cover`. |
 | `volume_step`      | `5`       | Percent added or removed by one press of `−` / `+`. Holding a key repeats. |
 | `height`           | by layout | Card height in pixels. |
-| `hidden_playlists` | none      | Playlist URIs left out of the Playlists tab. The visual editor fills this from a checklist. |
+| `hidden_playlists` | none      | Playlist URIs left out of the Playlists tab. The visual editor has a dropdown with covers for it. |
 | `hidden_players`   | none      | Music Assistant players left out of the Speakers tab. |
 
 The speaker picked on the Speakers tab is remembered per browser.

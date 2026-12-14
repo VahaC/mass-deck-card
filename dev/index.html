@@ -149,6 +149,17 @@ for (const theme of only ? [only] : ['dark', 'light']) {
   }
 }
 push();
+if (params.get('editor')) {
+  // The settings editor; Home Assistant's <ha-form> is not available here, so only the playlist picker shows.
+  const ed = document.createElement('mass-deck-card-editor');
+  ed.setConfig({ type: 'custom:mass-deck-card', entity: 'media_player.living_room', hidden_playlists: ['library://playlist/2'] });
+  ed.hass = makeHass();
+  ed.addEventListener('config-changed', (e) => { ed.setConfig(e.detail.config); log('config-changed', e.detail.config); });
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<h2>editor</h2>';
+  wrap.append(ed);
+  document.querySelector('.band').prepend(wrap);
+}
 if (params.get('shot') === 'tabs') {
   setTimeout(() => cards.forEach((c, i) => c.shadowRoot.querySelector(`.tabs button:nth-child(${(i % 3) + 2})`).click()), 200);
 }

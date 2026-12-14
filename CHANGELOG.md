@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — 2026-12-14
+
+- Card settings: hidden playlists are picked in a dropdown that shows each playlist's cover; a ticked playlist is hidden.
+- The mini player strip on the Queue, Playlists and Speakers tabs has a previous-track button.
+
 ## 0.1.0 — 2026-12-14
 
 First version.

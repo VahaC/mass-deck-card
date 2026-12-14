@@ -43,8 +43,8 @@ const en = {
   ed_volume_step: 'Volume step for − / +',
   ed_height: 'Card height (empty = default for the layout)',
   ed_hidden_players: 'Hidden speakers',
-  ed_playlists: 'Playlists shown in the card',
-  ed_playlists_hint: 'Untick a playlist to hide it.',
+  ed_hidden_playlists: 'Hidden playlists',
+  ed_none: 'None',
 };
 
 const uk: typeof en = {
@@ -92,8 +92,8 @@ const uk: typeof en = {
   ed_volume_step: 'Крок гучності для − / +',
   ed_height: 'Висота картки (порожньо = стандартна для лейаута)',
   ed_hidden_players: 'Приховані колонки',
-  ed_playlists: 'Плейлисти, які показує картка',
-  ed_playlists_hint: 'Зніми галочку, щоб приховати плейлист.',
+  ed_hidden_playlists: 'Приховані плейлисти',
+  ed_none: 'Немає',
 };
 
 export type StrKey = keyof typeof en;
