@@ -32,7 +32,7 @@ customElements.define('ha-card', class extends HTMLElement {
 </script>
 <script src="../dist/mass-deck-card.js"></script>
 <script>
-const art = (c) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="${c}"/><circle cx="7" cy="3" r="5" fill="none" stroke="rgba(255,255,255,.25)" stroke-width=".4"/></svg>`);
+const art = (c) => `${location.origin}/dev/art/${c.slice(1)}.svg`;
 const track = (i, t, a, d, c, fav = false) => ({ queue_item_id: 'q' + i, media_title: t, media_artist: a, media_album_name: '', media_content_id: 'library://track/' + i, media_image: art(c), favorite: fav, _d: d });
 const queues = {
   'media_player.living_room': { i: 1, items: [
@@ -129,7 +129,15 @@ function makeHass() {
 }
 
 syncTrack('media_player.living_room');
-for (const theme of ['dark', 'light']) {
+// ?theme=dark|light shows one theme only; ?shot=tabs opens a different tab in each layout (used for README screenshots).
+const params = new URLSearchParams(location.search);
+const only = params.get('theme');
+if (only) {
+  document.getElementById(only === 'dark' ? 'light' : 'dark').remove();
+  document.getElementById('log').style.display = 'none';
+  document.body.style.background = only === 'dark' ? '#111' : '#f3f4f6';
+}
+for (const theme of only ? [only] : ['dark', 'light']) {
   for (const layout of ['classic', 'compact', 'cover']) {
     const wrap = document.createElement('div');
     wrap.innerHTML = `<h2>${layout}</h2>`;
@@ -141,6 +149,9 @@ for (const theme of ['dark', 'light']) {
   }
 }
 push();
+if (params.get('shot') === 'tabs') {
+  setTimeout(() => cards.forEach((c, i) => c.shadowRoot.querySelector(`.tabs button:nth-child(${(i % 3) + 2})`).click()), 200);
+}
 </script>
 </body>
 </html>

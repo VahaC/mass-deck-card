@@ -8,6 +8,22 @@ One card, four tabs:
 3. **Playlists** — your Music Assistant library playlists; tap to play. Unwanted playlists can be hidden in the card settings.
 4. **Speakers** — pick which Music Assistant player the card controls.
 
+[![Open your Home Assistant instance and open this repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=VahaC&repository=mass-deck-card&category=plugin)
+
+## Screenshots
+
+The three layouts — `classic`, `compact`, `cover` — on the Player tab:
+
+![Player tab in the dark theme](docs/player-dark.png)
+![Player tab in the light theme](docs/player-light.png)
+
+Queue, Playlists and Speakers tabs:
+
+![Queue, Playlists and Speakers tabs in the dark theme](docs/tabs-dark.png)
+![Queue, Playlists and Speakers tabs in the light theme](docs/tabs-light.png)
+
+## Layouts
+
 Three layouts ship in the same card and are switched with one option:
 
 | `layout`  | Look |
@@ -20,12 +36,26 @@ Colours follow the active Home Assistant theme (light or dark). The interface is
 
 ## Requirements
 
-- Home Assistant with the **Music Assistant** integration.
+- Home Assistant with [HACS](https://hacs.xyz/).
+- The **Music Assistant** integration.
 - The **[Music Assistant Queue Items](https://github.com/droans/mass_queue)** (`mass_queue`) custom integration. It provides the queue list and the move / remove / play actions used by the Queue tab and by the favourite state. Without it the Player, Playlists and Speakers tabs still work.
 
 ## Installation
 
-### HACS (custom repository)
+### One click (HACS)
+
+Each button opens the matching page in your own Home Assistant; confirm there and the rest is automatic.
+
+| Step | Button |
+|------|--------|
+| 1. Add the Music Assistant integration (skip if you already have it) | [![Add the Music Assistant integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=music_assistant) |
+| 2. Install the `mass_queue` integration from HACS, then restart Home Assistant | [![Open mass_queue in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=droans&repository=mass_queue&category=integration) |
+| 3. Set up `mass_queue` | [![Add the mass_queue integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mass_queue) |
+| 4. Install Mass Deck Card from HACS, then reload the browser | [![Open Mass Deck Card in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=VahaC&repository=mass-deck-card&category=plugin) |
+
+HACS registers the dashboard resource by itself. Then add the card: dashboard → **Add card** → **Mass Deck**.
+
+### HACS by hand
 
 1. HACS → ⋮ → **Custom repositories** → add `https://github.com/VahaC/mass-deck-card`, type **Dashboard**.
 2. Install **Mass Deck Card** and reload the browser.
@@ -77,6 +107,8 @@ npm run dev       # serve the test page at http://localhost:5179/dev/
 ```
 
 `dev/index.html` renders all three layouts in a dark and a light theme against a fake `hass` object, so the card can be worked on without Home Assistant.
+
+Add `?theme=dark` or `?theme=light` to show one theme, and `&shot=tabs` to open a different tab in each layout. The README screenshots are taken that way.
 
 ## License
 
