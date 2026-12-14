@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mass-deck-card — dev harness</title>
+<!-- Renders the built card against a fake `hass` object, so layouts and behaviour
+     can be checked without Home Assistant. Build first: npm run build -->
+<style>
+  body{margin:0;font-family:Roboto,"Segoe UI",system-ui,sans-serif}
+  .band{padding:20px 24px 32px;display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+  .band>div{width:380px;max-width:100%}
+  .band h2{margin:0 0 8px;font-size:13px;font-weight:600}
+  .dark{background:#111;color:#e1e1e1;--primary-text-color:#e6e6e6;--secondary-text-color:#a3a3a3;--primary-color:#29b6f6;--text-primary-color:#04222f;--card-background-color:#1c1c1c;--divider-color:rgba(255,255,255,.12)}
+  .light{background:#f3f4f6;color:#1f1f1f;--primary-text-color:#1f1f1f;--secondary-text-color:#636363;--primary-color:#0277bd;--text-primary-color:#fff;--card-background-color:#fff;--divider-color:rgba(0,0,0,.12)}
+  pre{margin:0;padding:12px 24px;font-size:12px;max-height:160px;overflow:auto;background:#222;color:#9fe29f}
+</style>
+</head>
+<body>
+<div class="band dark" id="dark"></div>
+<div class="band light" id="light"></div>
+<pre id="log" aria-label="Service calls"></pre>
+<script>
+// Minimal stand-in for Home Assistant's <ha-card>.
+customElements.define('ha-card', class extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' }).innerHTML =
+      '<style>:host{display:block;background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color)}</style><slot></slot>';
+  }
+});
+</script>
+<script src="../dist/mass-deck-card.js"></script>
+<script>
+const art = (c) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="${c}"/><circle cx="7" cy="3" r="5" fill="none" stroke="rgba(255,255,255,.25)" stroke-width=".4"/></svg>`);
+const track = (i, t, a, d, c, fav = false) => ({ queue_item_id: 'q' + i, media_title: t, media_artist: a, media_album_name: '', media_content_id: 'library://track/' + i, media_image: art(c), favorite: fav, _d: d });
+const queues = {
+  'media_player.living_room': { i: 1, items: [
+    track(0, 'First Track', 'Artist One', 202, '#8d3b4a'),
+    track(1, 'A Song With A Really Long Title (Anniversary Edition, Remastered)', 'Artist Two', 193, '#b08a1e', true),
+    track(2, 'Third Track', 'Artist Two', 281, '#35618f'),
+    track(3, 'Fourth Track', 'Artist Three', 200, '#7a2f2f'),
+    track(4, 'Fifth Track', 'Artist Four', 200, '#8a6a2c'),
+    track(5, 'Sixth Track', 'Artist Five', 167, '#3c7a70'),
+    track(6, 'Seventh Track', 'Artist Two', 377, '#5d4b8a'),
+    track(7, 'Eighth Track', 'Artist Two', 323, '#2f6b45'),
+  ] },
+};
+const playlists = ['Party Hits', 'Dance Classics', 'Metal', 'Pop Party', 'Running 120-130 bpm', 'No Cover Playlist'].map((n, i) => ({
+  media_type: 'playlist', uri: 'library://playlist/' + i, name: n, image: i === 5 ? null : art(['#8a3d6b', '#2f6f8f', '#4a4a52', '#a0652a', '#3a7a4c'][i]),
+}));
+const player = (id, name, state, vol, extra = {}) => ({
+  entity_id: 'media_player.' + id, state,
+  attributes: { friendly_name: name, mass_player_type: 'player', active_queue: 'queue_' + id, volume_level: vol, is_volume_muted: false, shuffle: false, repeat: 'off', group_members: [], ...extra },
+});
+let states = Object.fromEntries([
+  player('living_room', 'Living Room', 'playing', 0.2, { shuffle: true }),
+  player('kitchen', 'Kitchen', 'idle', 0.4),
+  player('bedroom', 'Bedroom', 'off', 0.35),
+  player('downstairs', 'Downstairs', 'idle', 0.3, { mass_player_type: 'group', group_members: ['media_player.living_room', 'media_player.kitchen'] }),
+  player('garage', 'Garage', 'unavailable', 0),
+].map((s) => [s.entity_id, s]));
+
+const log = (...a) => { const el = document.getElementById('log'); el.textContent = a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n' + el.textContent; };
+const listeners = [];
+const cards = [];
+const syncTrack = (id) => {
+  const q = queues[id], s = states[id];
+  const cur = q && q.items[q.i];
+  const a = { ...s.attributes };
+  if (cur) Object.assign(a, { media_title: cur.media_title, media_artist: cur.media_artist, media_content_id: cur.media_content_id, media_duration: cur._d, entity_picture: cur.media_image, media_position: a.media_position ?? 54, media_position_updated_at: a.media_position_updated_at ?? new Date().toISOString() });
+  states = { ...states, [id]: { ...s, attributes: a } };
+};
+const setAttr = (id, patch, state) => { const s = states[id]; states = { ...states, [id]: { ...s, state: state ?? s.state, attributes: { ...s.attributes, ...patch } } }; };
+const queueChanged = (id) => listeners.forEach((cb) => cb({ data: { type: 'queue_items_updated', object_id: states[id].attributes.active_queue } }));
+const push = () => { const hass = makeHass(); cards.forEach((c) => (c.hass = hass)); };
+
+function service(domain, name, data, target) {
+  log(`${domain}.${name}`, data || {}, target || '');
+  const id = target?.entity_id ?? data?.entity;
+  const s = states[id], q = queues[id];
+  const restart = { media_position: 0, media_position_updated_at: new Date().toISOString() };
+  if (domain === 'media_player') {
+    if (name === 'volume_set') setAttr(id, { volume_level: data.volume_level });
+    if (name === 'volume_mute') setAttr(id, { is_volume_muted: data.is_volume_muted });
+    if (name === 'shuffle_set') setAttr(id, { shuffle: data.shuffle });
+    if (name === 'repeat_set') setAttr(id, { repeat: data.repeat });
+    if (name === 'media_seek') setAttr(id, { media_position: data.seek_position, media_position_updated_at: new Date().toISOString() });
+    if (name === 'media_play_pause') setAttr(id, { media_position: 54, media_position_updated_at: new Date().toISOString() }, s.state === 'playing' ? 'paused' : 'playing');
+    if (q && (name === 'media_next_track' || name === 'media_previous_track')) {
+      q.i = Math.max(0, Math.min(q.items.length - 1, q.i + (name === 'media_next_track' ? 1 : -1)));
+      setAttr(id, restart); syncTrack(id);
+    }
+  }
+  if (domain === 'mass_queue' && q) {
+    const i = q.items.findIndex((t) => t.queue_item_id === data.queue_item_id);
+    if (name === 'play_queue_item') { q.i = i; setAttr(id, restart, 'playing'); syncTrack(id); }
+    if (name === 'remove_queue_item') { q.items.splice(i, 1); if (i < q.i) q.i--; }
+    if (name === 'move_queue_item_down' && i < q.items.length - 1) q.items.splice(i + 1, 0, q.items.splice(i, 1)[0]);
+    if (name === 'move_queue_item_up' && i > q.i + 1) q.items.splice(i - 1, 0, q.items.splice(i, 1)[0]);
+    if (name === 'unfavorite_current_item') q.items[q.i].favorite = false;
+    queueChanged(id);
+  }
+  if (domain === 'button' && name === 'press') { const lq = queues['media_player.living_room']; lq.items[lq.i].favorite = true; }
+  push();
+  return Promise.resolve();
+}
+
+function makeHass() {
+  return {
+    states,
+    locale: { language: new URLSearchParams(location.search).get('lang') || 'en' },
+    entities: {
+      'media_player.living_room': { entity_id: 'media_player.living_room', device_id: 'd1' },
+      'button.living_room_favorite_current_song': { entity_id: 'button.living_room_favorite_current_song', device_id: 'd1', translation_key: 'favorite_current_song' },
+    },
+    callService: service,
+    callWS: async (msg) => {
+      if (msg.type === 'config/entity_registry/get') return { config_entry_id: 'mock-entry' };
+      if (msg.type === 'call_service' && msg.service === 'get_queue_items') {
+        const e = msg.service_data.entity, q = queues[e];
+        return { response: { [e]: q ? q.items.slice(Math.max(0, q.i - 3)) : [] } };
+      }
+      if (msg.type === 'call_service' && msg.service === 'get_library') return { response: { items: playlists } };
+      throw new Error('unexpected WS message ' + JSON.stringify(msg));
+    },
+    connection: { subscribeEvents: async (cb) => { listeners.push(cb); return () => listeners.splice(listeners.indexOf(cb), 1); } },
+  };
+}
+
+syncTrack('media_player.living_room');
+for (const theme of ['dark', 'light']) {
+  for (const layout of ['classic', 'compact', 'cover']) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<h2>${layout}</h2>`;
+    const card = document.createElement('mass-deck-card');
+    card.setConfig({ type: 'custom:mass-deck-card', entity: 'media_player.living_room', layout, hidden_playlists: ['library://playlist/2'] });
+    wrap.append(card);
+    document.getElementById(theme).append(wrap);
+    cards.push(card);
+  }
+}
+push();
+</script>
+</body>
+</html>
